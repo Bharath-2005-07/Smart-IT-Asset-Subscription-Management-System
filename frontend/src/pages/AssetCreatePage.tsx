@@ -57,6 +57,11 @@ export function AssetCreatePage() {
       setError("Purchase price must be greater than zero.");
       return;
     }
+    const todayStr = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    if (purchaseDate > todayStr) {
+      setError("Purchase date cannot be in the future.");
+      return;
+    }
     if (warrantyExpiryDate && purchaseDate && warrantyExpiryDate < purchaseDate) {
       setError("Warranty expiry date cannot be earlier than the purchase date.");
       return;
@@ -210,6 +215,7 @@ export function AssetCreatePage() {
             <input
               type="date"
               required
+              max={new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })}
               value={purchaseDate}
               onChange={(e) => setPurchaseDate(e.target.value)}
               className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"

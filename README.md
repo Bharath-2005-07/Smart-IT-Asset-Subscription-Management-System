@@ -58,8 +58,14 @@ PayAssured/
 ├── db/
 │   ├── schema.sql                  # MySQL 8.0 relational schema + constraints + indexes
 │   └── seed.sql                    # Sample data (6 employees, 12 assets, 9 subscriptions, 3 RBAC users)
+├── docs/
+│   ├── ARCHITECTURE_AND_WORKFLOW.md # System architecture diagram & end-to-end workflows
+│   ├── BUG_TRACKER.md              # Resolved issues & verification log
+│   ├── RUNNING_GUIDE.md            # Step-by-step local & Docker setup instructions
+│   └── TEST_RESULTS.md             # Consolidated Newman, Pytest, Vitest, Lint & Build report
 ├── frontend/
 │   ├── src/
+│   │   ├── __tests__/              # Vitest functional & RBAC UI tests
 │   │   ├── api/client.ts           # Typed REST client with Bearer auth & timeout handling
 │   │   ├── components/             # Layout, Toast, Badge, Skeleton/Error/Empty states
 │   │   ├── context/AuthContext.tsx # JWT auth & RBAC state provider
@@ -67,8 +73,10 @@ PayAssured/
 │   │   ├── types/                  # TypeScript domain interfaces
 │   │   └── utils/format.ts         # INR currency & IST date formatters + CSV export
 │   ├── Dockerfile
+│   ├── eslint.config.js
 │   ├── nginx.conf
 │   ├── vercel.json
+│   ├── vitest.config.ts
 │   └── package.json
 ├── postman/
 │   └── PayAssured_IT_Asset_API.postman_collection.json
@@ -123,6 +131,8 @@ mysql -u <user> -p < db/seed.sql
 - **IT Manager**: `manager@payassured.local` / `Manager@123` (Create/Edit/Assign/Renew)
 - **Viewer**: `viewer@payassured.local` / `Viewer@123` (Read-only dashboard & reports)
 
+**Additional Tables Design Decisions**: Beyond the 3 core tables (`employees`, `assets`, `subscriptions`), `db/schema.sql` introduces `asset_history` and `subscription_renewals` for immutable audit trails, `users` for JWT/RBAC enforcement, `technology_budgets` for monthly INR spend caps, and `reminder_logs` for tracking SMTP/Dry-Run renewal notifications.
+
 ---
 
 ## Backend Setup Instructions
@@ -132,7 +142,7 @@ cd backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+.\.venv\Scripts\uvicorn.exe app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 - Swagger UI: `http://localhost:8000/docs`
 - Health Check: `http://localhost:8000/health`
@@ -212,6 +222,8 @@ All endpoints except `/health` and `/auth/login` require `Authorization: Bearer 
 
 ## Automated Testing & Postman
 
+See [docs/TEST_RESULTS.md](./docs/TEST_RESULTS.md) for the full verified test report (**28/28** Postman/Newman assertions, **10/10** Pytest with 89% coverage, **7/7** Vitest, `ruff`, `mypy`, `eslint`, and `tsc`).
+
 ```powershell
 # Backend lint, typecheck & pytest (Unit + Integration)
 cd backend
@@ -219,9 +231,10 @@ cd backend
 .\.venv\Scripts\mypy.exe app --ignore-missing-imports
 .\.venv\Scripts\pytest.exe tests/ -v --cov=app --cov-report=term-missing
 
-# Frontend typecheck, Vitest & production build
+# Frontend typecheck, lint, Vitest & production build
 cd frontend
 npx tsc --noEmit
+npm run lint
 npm test
 npm run build
 ```
@@ -242,3 +255,11 @@ Import `postman/PayAssured_IT_Asset_API.postman_collection.json` into Postman (o
 
 - Rate limiting uses an in-memory sliding window per process; for multi-worker horizontal scaling in production, replace with a Redis-backed limiter.
 - Email reminders operate in `DRY_RUN` mode unless valid SMTP credentials are supplied in `.env`.
+
+---
+
+## Future Roadmap (Production AWS & Jenkins Scaling)
+
+- **AWS Infrastructure**: Migrate database to **Amazon RDS (MySQL 8.0)**, store container images in **Amazon ECR**, and deploy `backend/` + `frontend/` containers on **AWS ECS (Fargate)** or **EC2** behind an Application Load Balancer with HTTPS (ACM).
+- **Jenkins CD Pipeline**: Add a `Jenkinsfile` alongside GitHub Actions to automate container builds, security scans, ECR pushes, and zero-downtime AWS rollouts.
+- **Distributed Rate Limiting**: Replace the in-memory sliding-window limiter with **Redis** for multi-instance API scaling.

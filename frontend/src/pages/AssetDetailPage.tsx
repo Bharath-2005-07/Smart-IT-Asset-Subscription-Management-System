@@ -90,6 +90,11 @@ export function AssetDetailPage() {
       showToast("Purchase price must be greater than zero.", "error");
       return;
     }
+    const todayStr = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+    if (purchaseDate > todayStr) {
+      showToast("Purchase date cannot be in the future.", "error");
+      return;
+    }
     if (warrantyExpiryDate && purchaseDate && warrantyExpiryDate < purchaseDate) {
       showToast("Warranty expiry date cannot be earlier than purchase date.", "error");
       return;

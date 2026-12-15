@@ -4,6 +4,7 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.schemas.common import AssetCategory, AssetStatus
+from app.services.dates import today_ist
 
 
 class AssetCreate(BaseModel):
@@ -28,8 +29,17 @@ class AssetCreate(BaseModel):
             raise ValueError("Field cannot be blank")
         return cleaned
 
+    @field_validator("purchase_date")
+    @classmethod
+    def validate_purchase_date_not_future(cls, v: date | None) -> date | None:
+        if v is not None and v > today_ist():
+            raise ValueError("Purchase date cannot be in the future")
+        return v
+
     @model_validator(mode="after")
     def validate_dates(self) -> "AssetCreate":
+        if self.purchase_date > today_ist():
+            raise ValueError("Purchase date cannot be in the future")
         if self.warranty_expiry_date is not None and self.warranty_expiry_date < self.purchase_date:
             raise ValueError("Warranty expiry date cannot be earlier than purchase date")
         return self
@@ -59,6 +69,13 @@ class AssetUpdate(BaseModel):
         if not cleaned:
             raise ValueError("Field cannot be blank")
         return cleaned
+
+    @field_validator("purchase_date")
+    @classmethod
+    def validate_purchase_date_not_future(cls, v: date | None) -> date | None:
+        if v is not None and v > today_ist():
+            raise ValueError("Purchase date cannot be in the future")
+        return v
 
 
 class AssetAssignRequest(BaseModel):
