@@ -1,0 +1,348 @@
+{
+  "info": {
+    "name": "PayAssured Smart IT Asset & Subscription API",
+    "description": "End-to-end REST API test collection covering JWT Auth, RBAC, Employees, IT Assets, Software Subscriptions, Budget, Recommendations, and Dashboard.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost:8000" },
+    { "key": "token", "value": "" },
+    { "key": "employee_id", "value": "1" },
+    { "key": "asset_id", "value": "" },
+    { "key": "subscription_id", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "01. System & Auth",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{base_url}}/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Database connected', () => pm.expect(pm.response.json().database).to.eql('connected'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login (Admin)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@payassured.local\",\n  \"password\": \"Admin@123\"\n}"
+            },
+            "url": "{{base_url}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Login returns 200', () => pm.response.to.have.status(200));",
+                  "const data = pm.response.json();",
+                  "pm.test('JWT token returned', () => pm.expect(data.access_token).to.be.a('string'));",
+                  "pm.collectionVariables.set('token', data.access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Current User (/auth/me)",
+          "request": { "method": "GET", "url": "{{base_url}}/auth/me" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Role is Admin', () => pm.expect(pm.response.json().role).to.eql('Admin'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02. Employees",
+      "item": [
+        {
+          "name": "List Employees (Engineering)",
+          "request": { "method": "GET", "url": "{{base_url}}/employees?department=Engineering" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Returns array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Employee",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employee_id\": \"EMP-PM-{{$timestamp}}\",\n  \"employee_name\": \"Postman QA Engineer\",\n  \"email\": \"postman.qa.{{$timestamp}}@example.com\",\n  \"department\": \"Engineering\",\n  \"employment_status\": \"Active\"\n}"
+            },
+            "url": "{{base_url}}/employees"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Created 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('employee_id', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03. IT Assets",
+      "item": [
+        {
+          "name": "List Available Laptops",
+          "request": { "method": "GET", "url": "{{base_url}}/assets?status=Available&category=Laptop" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create IT Asset",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"asset_code\": \"AST-PM-{{$timestamp}}\",\n  \"asset_name\": \"MacBook Pro QA\",\n  \"asset_category\": \"Laptop\",\n  \"brand\": \"Apple\",\n  \"model\": \"M3 Pro\",\n  \"serial_number\": \"SN-PM-{{$timestamp}}\",\n  \"purchase_date\": \"2026-12-01\",\n  \"purchase_price\": 195000.00,\n  \"warranty_expiry_date\": \"2027-12-01\",\n  \"notes\": \"Created via Postman collection\"\n}"
+            },
+            "url": "{{base_url}}/assets"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Created 201', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.test('Default status Available', () => pm.expect(data.asset_status).to.eql('Available'));",
+                  "pm.collectionVariables.set('asset_id', data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Assign Asset to Employee",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"employee_id\": {{employee_id}},\n  \"remarks\": \"Assigned via Postman\"\n}"
+            },
+            "url": "{{base_url}}/assets/{{asset_id}}/assign"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Assigned 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status changed to Assigned', () => pm.expect(pm.response.json().asset_status).to.eql('Assigned'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unassign Asset",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{ \"remarks\": \"Returned in Postman test\" }" },
+            "url": "{{base_url}}/assets/{{asset_id}}/unassign"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Unassigned 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status returned to Available', () => pm.expect(pm.response.json().asset_status).to.eql('Available'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04. Subscriptions",
+      "item": [
+        {
+          "name": "List Active Monthly Subscriptions",
+          "request": { "method": "GET", "url": "{{base_url}}/subscriptions?status=Active&billing_cycle=Monthly" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Subscription",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"subscription_name\": \"Postman Enterprise\",\n  \"service_provider\": \"Postman\",\n  \"subscription_category\": \"Developer Tools\",\n  \"subscription_cost\": 12000.00,\n  \"billing_cycle\": \"Monthly\",\n  \"subscription_start_date\": \"2026-12-01\",\n  \"next_renewal_date\": \"2027-01-15\",\n  \"total_licenses\": 10,\n  \"used_licenses\": 4,\n  \"subscription_status\": \"Active\",\n  \"auto_renewal\": true\n}"
+            },
+            "url": "{{base_url}}/subscriptions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Created 201', () => pm.response.to.have.status(201));",
+                  "const data = pm.response.json();",
+                  "pm.test('Underutilized flagged (<50%)', () => pm.expect(data.is_underutilized).to.eql(true));",
+                  "pm.collectionVariables.set('subscription_id', data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Renew Subscription",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/subscriptions/{{subscription_id}}/renew"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Renewed 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Next renewal advanced to 2027-02-15', () => pm.expect(pm.response.json().next_renewal_date).to.eql('2027-02-15'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05. Dashboard, Budget & Reminders",
+      "item": [
+        {
+          "name": "Dashboard Summary",
+          "request": { "method": "GET", "url": "{{base_url}}/dashboard/summary" },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Contains IST date', () => pm.expect(pm.response.json()).to.have.property('as_of_date_ist'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dashboard Expenses",
+          "request": { "method": "GET", "url": "{{base_url}}/dashboard/expenses" },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] }
+            }
+          ]
+        },
+        {
+          "name": "Dashboard Upcoming Renewals",
+          "request": { "method": "GET", "url": "{{base_url}}/dashboard/upcoming-renewals" },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] }
+            }
+          ]
+        },
+        {
+          "name": "Cost Optimization Recommendations",
+          "request": { "method": "GET", "url": "{{base_url}}/dashboard/recommendations" },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] }
+            }
+          ]
+        },
+        {
+          "name": "Get Budget Comparison",
+          "request": { "method": "GET", "url": "{{base_url}}/budget" },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] }
+            }
+          ]
+        },
+        {
+          "name": "Send Renewal Reminders (Dry-Run / SMTP)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{ \"recipient_email\": \"it-ops@payassured.local\" }" },
+            "url": "{{base_url}}/dashboard/send-renewal-reminders"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

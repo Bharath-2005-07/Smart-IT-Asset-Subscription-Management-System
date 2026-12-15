@@ -1,0 +1,16 @@
+fastapi>=0.115.6
+uvicorn[standard]>=0.34.0
+sqlalchemy>=2.0.36
+pymysql>=1.1.1
+cryptography>=44.0.0
+pydantic>=2.11.0
+pydantic-settings>=2.8.0
+python-dateutil>=2.9.0.post0
+python-dotenv>=1.0.1
+PyJWT>=2.10.0
+bcrypt>=4.2.0
+httpx>=0.28.1
+pytest>=8.3.4
+pytest-cov>=6.0.0
+ruff>=0.8.4
+mypy>=1.14.1
